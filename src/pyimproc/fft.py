@@ -31,26 +31,6 @@ def _next_power_of_two(n: int) -> int:
     return 1 << (n - 1).bit_length()
 
 
-def _unpad_array(input: NDArray[np.number], original_shape: tuple[int] | tuple[int, int]) -> NDArray[np.number]:
-    """
-    Unpad the input array to its original dimensions.
-
-    Parameters:
-    - input: A 1D or 2D numpy array representing the padded input.
-    - original_shape: A tuple representing the original shape of the input.
-
-    Returns:
-    - A numpy array containing the unpadded input.
-    """
-    if input.ndim < 1 or input.ndim > 2:
-        raise ValueError("Input must be a 1D or 2D array.")
-    
-    if len(original_shape) != input.ndim:
-        raise ValueError("Original shape must match the number of dimensions of the input.")
-
-    return input[:original_shape[0], :original_shape[1]] if input.ndim == 2 else input[:original_shape[0]]
-
-
 def _bit_reverse_permute(input: NDArray[np.complex128]) -> NDArray[np.complex128]:
     """
     Perform a bit-reversal permutation on the input array.
@@ -146,7 +126,7 @@ def _fft1d_bluestein(input: NDArray[np.number]) -> NDArray[np.complex128]:
     return c[:n] * chirp
 
 
-def fft1d(input: NDArray[np.number], n: int = None) -> NDArray[np.complex128]:
+def fft1d(input: NDArray[np.number], n: int | None = None) -> NDArray[np.complex128]:
     """
     Compute the 1D Fast Fourier Transform of the input array.
 
@@ -176,7 +156,7 @@ def fft1d(input: NDArray[np.number], n: int = None) -> NDArray[np.complex128]:
         return _fft1d_bluestein(x)
 
 
-def ifft1d(input: NDArray[np.complex128], n: int = None) -> NDArray[np.complex128]:
+def ifft1d(input: NDArray[np.complex128], n: int | None = None) -> NDArray[np.complex128]:
     """
     Compute the inverse 1D Fast Fourier Transform of the input array.
 
@@ -193,8 +173,7 @@ def ifft1d(input: NDArray[np.complex128], n: int = None) -> NDArray[np.complex12
     
     if n is None:
         n = input.shape[0]
-    
-    if n == 0:
+    elif n == 0:
         raise ValueError("Input array must not be empty.")
     
     input_conj = np.conjugate(input)
@@ -202,7 +181,7 @@ def ifft1d(input: NDArray[np.complex128], n: int = None) -> NDArray[np.complex12
     return np.conjugate(inverse_fft) / n
 
 
-def fft2d(input: NDArray[np.float32], s: tuple[int, int] = None) -> NDArray[np.complex128]:
+def fft2d(input: NDArray[np.float32], s: tuple[int, int] | None = None) -> NDArray[np.complex128]:
     """
     Compute the 2D Fast Fourier Transform of the input array.
 
@@ -218,7 +197,8 @@ def fft2d(input: NDArray[np.float32], s: tuple[int, int] = None) -> NDArray[np.c
     else:
         if len(s) != 2:
             raise ValueError("Shape s must be a tuple of two integers.")
-        m = (min(s[0], input.shape[0]), min(s[1], input.shape[1]))
+    
+    m = (min(s[0], input.shape[0]), min(s[1], input.shape[1]))
     
     rows_transformed = np.array([fft1d(row, n=m[1]) for row in input])
     cols_transformed = np.array([fft1d(col, n=m[0]) for col in rows_transformed.T]).T
@@ -226,7 +206,7 @@ def fft2d(input: NDArray[np.float32], s: tuple[int, int] = None) -> NDArray[np.c
     return cols_transformed
 
 
-def ifft2d(input: NDArray[np.complex128], s: tuple[int, int] = None) -> NDArray[np.complex128]:
+def ifft2d(input: NDArray[np.complex128], s: tuple[int, int] | None = None) -> NDArray[np.complex128]:
     """
     Compute the inverse 2D Fast Fourier Transform of the input array.
 
@@ -245,7 +225,6 @@ def ifft2d(input: NDArray[np.complex128], s: tuple[int, int] = None) -> NDArray[
         m = (min(s[0], input.shape[0]), min(s[1], input.shape[1]))
 
     rows_transformed = np.array([ifft1d(row, n=m[1]) for row in input])
-
     cols_transformed = np.array([ifft1d(rows_transformed[:, col], n=m[0]) for col in range(input.shape[1])]).T
 
     return cols_transformed
